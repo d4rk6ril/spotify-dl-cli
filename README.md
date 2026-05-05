@@ -16,7 +16,7 @@ https://github.com/cycyrild/another-unplayplay
 
 ## Latest improvements
 Changes
-* Bypass of Spotify Plaplay custom cipher
+* Bypass of Spotify Playplay custom cipher
 * Removed full cipher derivation pipeline (derivedKey -> state -> generate_keystream)
 * Direct capture of native AES decryption key
 
@@ -26,10 +26,6 @@ Benefits
 * Generated AES keys remain valid across Playplay DRM changes (unless CDN encryption is modified)
 
 **NOTE:** Playplay 5 uses a virtual machine driven by MSVC C++ exceptions. A minimal Python SEH dispatcher was implemented to emulate `_CxxThrowException`.
-
-
-<sub>Discord: cyril13600</sub>
-![](image.png)
 
 ## How it works (very, very quickly ...)
 
