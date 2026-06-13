@@ -54,10 +54,10 @@ def main() -> None:
 
     audio_format = cli_to_format(args.quality)
 
-    exe_path = bundled_dll_path()
-    logger.debug("Using sp_client dll: %s", exe_path)
+    dll_path = bundled_dll_path()
+    logger.debug("Using sp_client dll: %s", dll_path)
 
-    keygen = KeyEmu(exe_path)
+    keygen = KeyEmu(dll_path)
     sp_endpoints = resolve_spotify_endpoints()
 
     if not sp_endpoints.spclient:

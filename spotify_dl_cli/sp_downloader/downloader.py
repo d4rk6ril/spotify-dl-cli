@@ -3,7 +3,7 @@ from pathlib import Path
 
 from humanize import naturalsize
 from tqdm import tqdm
-from unplayplay import EMULATOR_SIZES, KeyEmu
+from unplayplay import KeyEmu
 
 from spotify_dl_cli.audio_formats import (
     VORBIS_FORMATS,
@@ -116,10 +116,7 @@ def download_track(
     obfuscated_key = playplay.get_obfuscated_key(file.file_id)
     logger.debug("Obfuscated key: %s", obfuscated_key.hex())
 
-    aes_key = keygen.get_aes_key(
-        content_id=file.file_id[: EMULATOR_SIZES.CONTENT_ID],
-        obfuscated_key=obfuscated_key,
-    )
+    aes_key = keygen.get_aes_key(obfuscated_key)
     logger.info("Download Quality: %s", format_to_cli(file.format))
     logger.info("File ID: %s,  Obf key: %s, AES key: %s", file.file_id.hex(), obfuscated_key.hex(), aes_key.hex())
 
