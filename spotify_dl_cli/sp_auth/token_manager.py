@@ -2,6 +2,7 @@ import json
 import logging
 import time
 from pathlib import Path
+from typing import Callable
 
 import httpx
 
@@ -16,11 +17,30 @@ logger = logging.getLogger(__name__)
 class SpotifyTokenManager:
     _TOKEN_URL = "https://accounts.spotify.com/api/token"
 
-    def __init__(self, client_id: str, auth_provider: SpotifyAuthPKCE, token_file: Path):
+    def __init__(
+        self,
+        client_id: str,
+        auth_provider: SpotifyAuthPKCE,
+        client_token_getter: Callable[[], str] | None,
+        token_file: Path,
+    ):
         self._client_id = client_id
-        self._token_file = token_file
         self._auth_provider = auth_provider
+        self._client_token_getter = client_token_getter
+        self._token_file = token_file
         self._tokens: SpotifyTokens | None = None
+
+    def _get_headers(self) -> dict[str, str]:
+        headers = {
+            **BASE_HEADERS,
+            "x-client-id": self._client_id,
+            "content-type": "application/x-www-form-urlencoded",
+        }
+
+        if self._client_token_getter is not None:
+            headers["client-token"] = self._client_token_getter()
+
+        return headers
 
     def _load_tokens(self) -> SpotifyTokens | None:
         if self._token_file.exists():
@@ -48,7 +68,7 @@ class SpotifyTokenManager:
 
         response = httpx.post(
             self._TOKEN_URL,
-            headers=BASE_HEADERS,
+            headers=self._get_headers(),
             data=RefreshTokenPayload(
                 grant_type="refresh_token",
                 refresh_token=self._tokens["refresh_token"],
@@ -81,7 +101,11 @@ class SpotifyTokenManager:
         code = self._auth_provider.wait_for_authorization_code(timeout=300)
         payload = self._auth_provider.get_token_exchange_payload(code)
 
-        response = httpx.post(self._TOKEN_URL, headers=BASE_HEADERS, data=payload)
+        response = httpx.post(
+            self._TOKEN_URL,
+            headers=self._get_headers(),
+            data=payload,
+        )
         response.raise_for_status()
 
         tokens: SpotifyTokens = response.json()

@@ -1,5 +1,6 @@
 from contextlib import AbstractContextManager
 from functools import partial
+from pathlib import Path
 from typing import Callable, Self, TextIO
 
 import httpx
@@ -13,7 +14,7 @@ class HttpClient:
         self,
         bearer_getter: Callable[[], str] | None,
         client_token_getter: Callable[[], str] | None,
-        log_filename: str | None = None,
+        log_filename: Path | None = None,
     ):
         self._bearer_getter = bearer_getter
         self._client_token_getter = client_token_getter

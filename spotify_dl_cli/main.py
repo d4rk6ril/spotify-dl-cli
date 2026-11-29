@@ -47,9 +47,15 @@ def main() -> None:
     tokens_file = default_tokens_path()
     client_token_file = default_client_tokens_path()
     logger.debug("Using tokens file: %s", tokens_file)
+    logger.debug("Using client token file: %s", client_token_file)
 
-    token_manager = SpotifyTokenManager(CLIENT_ID, auth_pkce, tokens_file)
     client_token_manager = SpotifyClientTokenManager(CLIENT_ID, SP_CLT_VERSION, client_token_file)
+    token_manager = SpotifyTokenManager(
+        client_id=CLIENT_ID,
+        auth_provider=auth_pkce,
+        client_token_getter=client_token_manager.get_client_token,
+        token_file=tokens_file,
+    )
 
     audio_format = cli_to_format(args.quality)
 
@@ -66,8 +72,8 @@ def main() -> None:
     logger.debug("Using spclient endpoint: %s", sp_client_base)
 
     with HttpClient(
-        bearer_getter=lambda: token_manager.get_access_token(),
-        client_token_getter=lambda: client_token_manager.get_client_token(),
+        bearer_getter=token_manager.get_access_token,
+        client_token_getter=client_token_manager.get_client_token,
     ) as client:
         metadata = ExtendedMetadataClient(sp_client_base, client)
         resolver = StorageResolverClient(sp_client_base, client)

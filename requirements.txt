@@ -5,5 +5,5 @@ humanize
 mutagen
 platformdirs
 pycryptodome
-unplayplay @ git+https://github.com/cycyrild/another-unplayplay.git
+unplayplay @ git+ssh://git@codeberg.org/cycyrild/another-unplayplay.git@b3f20fddbdff5926788e288fdeb8102f3b66c300
 tzlocal
