@@ -15,8 +15,8 @@ def download_decrypt(http: HttpClient, url: str, aes_key: bytearray) -> Iterator
         counter=Counter.new(AUDIO_AES.KEY_SIZE_BITS, initial_value=AUDIO_AES.IV),
     )
 
-    with http.stream(url, headers={"Range": "bytes=0-"}) as resp:
+    with http.stream(url, range_="bytes=0-") as resp:
         resp.raise_for_status()
 
-        for chunk in resp.iter_content(chunk_size=CHUNK_SIZE):
+        for chunk in resp.iter_bytes(chunk_size=CHUNK_SIZE):
             yield cipher.decrypt(chunk)

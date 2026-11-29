@@ -1,9 +1,9 @@
-requests
+httpx[http2,brotli,zstd]
 protobuf
 tqdm
 humanize
 mutagen
 platformdirs
 pycryptodome
-tenacity
 unplayplay @ git+https://github.com/cycyrild/another-unplayplay.git
+tzlocal

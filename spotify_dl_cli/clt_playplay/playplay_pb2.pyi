@@ -10,6 +10,7 @@ class Interactivity(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     UNKNOWN_INTERACTIVITY: _ClassVar[Interactivity]
     INTERACTIVE: _ClassVar[Interactivity]
     DOWNLOAD: _ClassVar[Interactivity]
+    PREFETCH: _ClassVar[Interactivity]
 
 class ContentType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
@@ -20,6 +21,7 @@ class ContentType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
 UNKNOWN_INTERACTIVITY: Interactivity
 INTERACTIVE: Interactivity
 DOWNLOAD: Interactivity
+PREFETCH: Interactivity
 UNKNOWN_CONTENT_TYPE: ContentType
 AUDIO_TRACK: ContentType
 AUDIO_EPISODE: ContentType

@@ -7,3 +7,4 @@ __pycache__/
 /.ruff_cache
 /spotify_dl_cli/analysis
 /spotify_dl_cli/sp_client.dll
+http.log

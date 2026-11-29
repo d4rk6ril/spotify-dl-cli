@@ -1,4 +1,4 @@
-syntax = "proto2";
+syntax = "proto3";
 
 package spotify.playplay.proto;
 
@@ -10,6 +10,7 @@ enum Interactivity {
     UNKNOWN_INTERACTIVITY = 0;
     INTERACTIVE = 1;
     DOWNLOAD = 2;
+    PREFETCH = 3; // Preloading the key
 }
 
 enum ContentType {
@@ -20,14 +21,14 @@ enum ContentType {
 }
 
 message PlayPlayLicenseRequest {
-    optional int32 version = 1;
-    optional bytes token = 2;
-    optional bytes cache_id = 3;
-    optional Interactivity interactivity = 4;
-    optional ContentType content_type = 5;
-    optional int64 timestamp = 6;
+    int32 version = 1;
+    bytes token = 2;
+    bytes cache_id = 3;
+    Interactivity interactivity = 4;
+    ContentType content_type = 5;
+    int64 timestamp = 6;
 }
 
 message PlayPlayLicenseResponse {
-    optional bytes obfuscated_key = 1;
+    bytes obfuscated_key = 1;
 }

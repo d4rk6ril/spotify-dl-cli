@@ -10,6 +10,7 @@ spotify_dl_cli/clt_extended_metadata
 spotify_dl_cli/clt_playlist
 spotify_dl_cli/clt_playplay
 spotify_dl_cli/clt_storage_resolve
+spotify_dl_cli/sp_clienttoken
 "
 
 PROTO_FILES=$(find $PROTO_DIRS -type f -name "*.proto")

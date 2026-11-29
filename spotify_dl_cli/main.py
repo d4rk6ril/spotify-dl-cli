@@ -3,28 +3,25 @@ from datetime import timedelta
 from pathlib import Path
 
 from humanize import precisedelta
-from unplayplay import PLAYPLAY_TOKEN, KeyEmu
+from unplayplay import KeyEmu
 
 from spotify_dl_cli.audio_formats import cli_to_format
-from spotify_dl_cli.clt_extended_metadata.extended_metadata_client import (
-    ExtendedMetadataClient,
-)
+from spotify_dl_cli.clt_extended_metadata.extended_metadata_client import ExtendedMetadataClient
 from spotify_dl_cli.clt_extended_metadata.helpers import track_gid_to_uri
 from spotify_dl_cli.clt_playlist.playlist_client import PlaylistClient
 from spotify_dl_cli.clt_playplay.playplay_client import PlayplayClient
-from spotify_dl_cli.clt_storage_resolve.storage_resolve_client import (
-    StorageResolverClient,
-)
+from spotify_dl_cli.clt_storage_resolve.storage_resolve_client import StorageResolverClient
 from spotify_dl_cli.collect_track_uris import resolve_track_uris
-from spotify_dl_cli.config import default_tokens_path
+from spotify_dl_cli.config import default_client_tokens_path, default_tokens_path
+from spotify_dl_cli.consts import CLIENT_ID, SP_CLT_VERSION
 from spotify_dl_cli.http_client.http_client import HttpClient
 from spotify_dl_cli.parse_args import parse_args
 from spotify_dl_cli.resolve_exe_path import bundled_dll_path
 from spotify_dl_cli.service_resolver import resolve_spotify_endpoints
-from spotify_dl_cli.sp_auth.constants import CLIENT_ID
 from spotify_dl_cli.sp_auth.pkce import SpotifyAuthPKCE
+from spotify_dl_cli.sp_auth.token_manager import SpotifyTokenManager
+from spotify_dl_cli.sp_clienttoken.client_token_manager import SpotifyClientTokenManager
 from spotify_dl_cli.sp_downloader.downloader import download_track
-from spotify_dl_cli.token_manager import SpotifyTokenManager
 
 logger = logging.getLogger(__name__)
 
@@ -48,9 +45,11 @@ def main() -> None:
     )
 
     tokens_file = default_tokens_path()
+    client_token_file = default_client_tokens_path()
     logger.debug("Using tokens file: %s", tokens_file)
 
-    token_manager = SpotifyTokenManager(CLIENT_ID, tokens_file, auth_pkce)
+    token_manager = SpotifyTokenManager(CLIENT_ID, auth_pkce, tokens_file)
+    client_token_manager = SpotifyClientTokenManager(CLIENT_ID, SP_CLT_VERSION, client_token_file)
 
     audio_format = cli_to_format(args.quality)
 
@@ -66,46 +65,47 @@ def main() -> None:
     sp_client_base = sp_endpoints.spclient[0]
     logger.debug("Using spclient endpoint: %s", sp_client_base)
 
-    access_token = token_manager.get_access_token()
+    with HttpClient(
+        bearer_getter=lambda: token_manager.get_access_token(),
+        client_token_getter=lambda: client_token_manager.get_client_token(),
+    ) as client:
+        metadata = ExtendedMetadataClient(sp_client_base, client)
+        resolver = StorageResolverClient(sp_client_base, client)
+        playplay = PlayplayClient(sp_client_base, client)
+        playlist_client = PlaylistClient(sp_client_base, client)
 
-    client = HttpClient(access_token)
-    metadata = ExtendedMetadataClient(sp_client_base, client)
-    resolver = StorageResolverClient(sp_client_base, client)
-    playplay = PlayplayClient(sp_client_base, PLAYPLAY_TOKEN, client)
-    playlist_client = PlaylistClient(sp_client_base, client)
+        all_track_uris = resolve_track_uris(args.uris, playlist_client)
 
-    all_track_uris = resolve_track_uris(args.uris, playlist_client)
+        if not all_track_uris:
+            logger.error("No tracks resolved")
+            raise SystemExit(1)
 
-    if not all_track_uris:
-        logger.error("No tracks resolved")
-        raise SystemExit(1)
+        tracks = metadata.fetch_tracks(all_track_uris)
 
-    tracks = metadata.fetch_tracks(all_track_uris)
+        for uri, (track, audio_files) in tracks.items():
+            duration_str = precisedelta(timedelta(milliseconds=track.duration))
 
-    for uri, (track, audio_files) in tracks.items():
-        duration_str = precisedelta(timedelta(milliseconds=track.duration))
+            logger.info("Track    : %s", track.name)
+            logger.info("Artist   : %s", ", ".join(a.name for a in track.artist))
+            logger.info("Album    : %s", track.album.name)
+            logger.info("Duration : %s", duration_str)
 
-        logger.info("Track    : %s", track.name)
-        logger.info("Artist   : %s", ", ".join(a.name for a in track.artist))
-        logger.info("Album    : %s", track.album.name)
-        logger.info("Duration : %s", duration_str)
+            if not track.file and track.alternative:
+                # Looks like a hack, but works for now ...
+                logger.debug("Track has no file, using alternative with GID: %s", track.alternative[0].gid)
+                track, audio_files = metadata.fetch_track(track_gid_to_uri(track.alternative[0].gid))
 
-        if not track.file and track.alternative:
-            # Looks like a hack, but works for now ...
-            logger.debug("Track has no file, using alternative with GID: %s", track.alternative[0].gid)
-            track, audio_files = metadata.fetch_track(track_gid_to_uri(track.alternative[0].gid))
-
-        download_track(
-            client,
-            base_dir,
-            track,
-            audio_files,
-            resolver,
-            playplay,
-            keygen,
-            audio_format,
-            args.filename_template,
-        )
+            download_track(
+                client,
+                base_dir,
+                track,
+                audio_files,
+                resolver,
+                playplay,
+                keygen,
+                audio_format,
+                args.filename_template,
+            )
 
 
 if __name__ == "__main__":

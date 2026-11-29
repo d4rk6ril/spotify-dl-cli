@@ -2,14 +2,7 @@ import logging
 import time
 from urllib.parse import urljoin
 
-import requests
-from tenacity import (
-    before_sleep_log,
-    retry,
-    retry_if_exception,
-    stop_after_attempt,
-    wait_exponential,
-)
+from unplayplay import PLAYPLAY_TOKEN
 
 from spotify_dl_cli.http_client.http_client import HttpClient
 
@@ -26,30 +19,14 @@ logger = logging.getLogger(__name__)
 class PlayplayClient:
     _ENDPOINT_PATH = "/playplay/v1/key"
 
-    def __init__(self, sp_client_base: str, playplay_token: bytes, http: HttpClient) -> None:
+    def __init__(self, sp_client_base: str, http: HttpClient) -> None:
         self._base_url = sp_client_base
-        self._token = playplay_token
         self._http = http
 
-    @staticmethod
-    def _is_403_error(exception):
-        return (
-            isinstance(exception, requests.exceptions.HTTPError)
-            and exception.response is not None
-            and exception.response.status_code == 403
-        )
-
-    @retry(
-        retry=retry_if_exception(_is_403_error),
-        wait=wait_exponential(multiplier=5, min=5),
-        before_sleep=before_sleep_log(logger, logging.WARNING),
-        stop=stop_after_attempt(8),
-        reraise=True,
-    )
     def get_obfuscated_key(self, file_id: bytes) -> bytes:
         url = self._build_url(file_id)
         payload = self._build_license_request()
-        response = self._http.post_protobuf(url, payload)
+        response = self._http.post_form(url, payload)
         return self._parse_license_response(response.content)
 
     def _build_url(self, file_id: bytes) -> str:
@@ -58,7 +35,7 @@ class PlayplayClient:
     def _build_license_request(self) -> bytes:
         request = PlayPlayLicenseRequest()
         request.version = 5
-        request.token = self._token
+        request.token = PLAYPLAY_TOKEN
         request.interactivity = Interactivity.INTERACTIVE
         request.content_type = ContentType.AUDIO_TRACK
         request.timestamp = int(time.time())

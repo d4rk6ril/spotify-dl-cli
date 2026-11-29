@@ -3,7 +3,7 @@ import logging
 import time
 from pathlib import Path
 
-import requests
+import httpx
 
 from spotify_dl_cli.http_client.consts import BASE_HEADERS
 from spotify_dl_cli.sp_auth.pkce import SpotifyAuthPKCE
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 class SpotifyTokenManager:
     _TOKEN_URL = "https://accounts.spotify.com/api/token"
 
-    def __init__(self, client_id: str, token_file: Path, auth_provider: SpotifyAuthPKCE):
+    def __init__(self, client_id: str, auth_provider: SpotifyAuthPKCE, token_file: Path):
         self._client_id = client_id
         self._token_file = token_file
         self._auth_provider = auth_provider
@@ -42,11 +42,11 @@ class SpotifyTokenManager:
         expires_at = self._tokens.get("expires_at")
         return bool(expires_at and expires_at > time.time())
 
-    def refresh_token(self) -> SpotifyTokens:
+    def refresh_access_token(self) -> SpotifyTokens:
         if self._tokens is None:
             raise RuntimeError("No tokens available for refresh")
 
-        response = requests.post(
+        response = httpx.post(
             self._TOKEN_URL,
             headers=BASE_HEADERS,
             data=RefreshTokenPayload(
@@ -56,7 +56,7 @@ class SpotifyTokenManager:
             ),
         )
 
-        if response.status_code == 400:
+        if response.status_code == httpx.codes.BAD_REQUEST:
             body = response.json()
             raise RuntimeError(f"Spotify token refresh failed ({body.get('error')}): {body.get('error_description')}")
 
@@ -81,7 +81,7 @@ class SpotifyTokenManager:
         code = self._auth_provider.wait_for_authorization_code(timeout=300)
         payload = self._auth_provider.get_token_exchange_payload(code)
 
-        response = requests.post(self._TOKEN_URL, headers=BASE_HEADERS, data=payload)
+        response = httpx.post(self._TOKEN_URL, headers=BASE_HEADERS, data=payload)
         response.raise_for_status()
 
         tokens: SpotifyTokens = response.json()
@@ -98,7 +98,7 @@ class SpotifyTokenManager:
             return self._tokens["access_token"]
 
         if self._tokens and "refresh_token" in self._tokens:
-            tokens = self.refresh_token()
+            tokens = self.refresh_access_token()
             return tokens["access_token"]
 
         tokens = self.first_authentication()
