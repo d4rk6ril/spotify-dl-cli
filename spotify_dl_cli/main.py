@@ -6,6 +6,7 @@ from humanize import precisedelta
 from unplayplay import KeyEmu
 
 from spotify_dl_cli.audio_formats import cli_to_format
+from spotify_dl_cli.clt_album.album_client import AlbumClient
 from spotify_dl_cli.clt_extended_metadata.extended_metadata_client import ExtendedMetadataClient
 from spotify_dl_cli.clt_extended_metadata.helpers import track_gid_to_uri
 from spotify_dl_cli.clt_playlist.playlist_client import PlaylistClient
@@ -78,9 +79,14 @@ def main() -> None:
         metadata = ExtendedMetadataClient(sp_client_base, client)
         resolver = StorageResolverClient(sp_client_base, client)
         playplay = PlayplayClient(sp_client_base, client)
-        playlist_client = PlaylistClient(sp_client_base, client)
 
-        all_track_uris = resolve_track_uris(args.uris, playlist_client)
+        playlist_client = PlaylistClient(sp_client_base, client)
+        album_client = AlbumClient(sp_client_base, client)
+        all_track_uris = resolve_track_uris(
+            args.uris,
+            playlist_client=playlist_client,
+            album_client=album_client,
+        )
 
         if not all_track_uris:
             logger.error("No tracks resolved")

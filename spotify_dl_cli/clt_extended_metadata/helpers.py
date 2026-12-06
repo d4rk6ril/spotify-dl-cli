@@ -33,3 +33,22 @@ def track_gid_to_uri(track_gid: bytes) -> str:
     if len(track_gid) != 16:
         raise ValueError("track_gid must be exactly 16 bytes")
     return f"spotify:track:{spotify_gid_to_base62(track_gid)}"
+
+
+def spotify_base62_to_gid(spotify_id: str) -> bytes:
+    if len(spotify_id) != 22:
+        raise ValueError("Spotify ID must be 22 characters")
+
+    n = 0
+
+    for char in spotify_id:
+        n = n * 62 + BASE62.index(char)
+
+    if n >= 2**128:
+        raise ValueError("Spotify ID exceeds 128 bits")
+
+    return n.to_bytes(16, "big")
+
+
+def spotify_base62_to_hex(spotify_id: str) -> str:
+    return spotify_base62_to_gid(spotify_id).hex()

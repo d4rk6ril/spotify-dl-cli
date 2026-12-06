@@ -26,10 +26,9 @@ class ExtendedMetadataClient:
         self._base_url = sp_client_base
 
     def fetch_track(self, uri: str) -> tuple[Track, AudioFilesExtensionResponse]:
-        parse_spotify_uri(uri, expected_type="track")
-        return self.fetch_tracks([uri])[uri]
+        return self.fetch_tracks({uri})[uri]
 
-    def fetch_tracks(self, uris: Iterable[str]) -> dict[str, tuple[Track, AudioFilesExtensionResponse]]:
+    def fetch_tracks(self, uris: set[str]) -> dict[str, tuple[Track, AudioFilesExtensionResponse]]:
         self._validate_track_uris(uris)
 
         payload = self._build_tracks_request(uris)
