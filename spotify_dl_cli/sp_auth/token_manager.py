@@ -9,7 +9,7 @@ import httpx
 from spotify_dl_cli.http_client.consts import BASE_HEADERS
 from spotify_dl_cli.sp_auth.pkce import SpotifyAuthPKCE
 from spotify_dl_cli.sp_auth.refresh_token_payload import RefreshTokenPayload
-from spotify_dl_cli.sp_auth.tokens import SpotifyTokens
+from spotify_dl_cli.sp_auth.tokens import SpotifyTokenResponse, SpotifyTokens
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ class SpotifyTokenManager:
         self,
         client_id: str,
         auth_provider: SpotifyAuthPKCE,
-        client_token_getter: Callable[[], str] | None,
+        client_token_getter: Callable[[], str],
         token_file: Path,
     ):
         self._client_id = client_id
@@ -31,16 +31,12 @@ class SpotifyTokenManager:
         self._tokens: SpotifyTokens | None = None
 
     def _get_headers(self) -> dict[str, str]:
-        headers = {
+        return {
             **BASE_HEADERS,
             "x-client-id": self._client_id,
             "content-type": "application/x-www-form-urlencoded",
+            "client-token": self._client_token_getter(),
         }
-
-        if self._client_token_getter is not None:
-            headers["client-token"] = self._client_token_getter()
-
-        return headers
 
     def _load_tokens(self) -> SpotifyTokens | None:
         if self._token_file.exists():
@@ -82,12 +78,16 @@ class SpotifyTokenManager:
 
         response.raise_for_status()
 
-        tokens: SpotifyTokens = response.json()
+        token_response: SpotifyTokenResponse = response.json()
 
-        if "refresh_token" not in tokens:
+        if not token_response["access_token"]:
+            raise RuntimeError("Spotify token refresh response missing access_token")
+
+        if not token_response["refresh_token"]:
             raise RuntimeError("Spotify token refresh response missing refresh_token")
 
-        self._set_expiry(tokens)
+        tokens = self._with_expiry(token_response)
+
         logger.info("Refreshed access token, expires in %d seconds", tokens["expires_in"])
         self._save_tokens(tokens)
 
@@ -108,10 +108,19 @@ class SpotifyTokenManager:
         )
         response.raise_for_status()
 
-        tokens: SpotifyTokens = response.json()
-        self._set_expiry(tokens)
+        token_response: SpotifyTokenResponse = response.json()
+
+        if not token_response["access_token"]:
+            raise RuntimeError("Spotify token response missing access_token")
+
+        if not token_response["refresh_token"]:
+            raise RuntimeError("Spotify token response missing refresh_token")
+
+        tokens = self._with_expiry(token_response)
+
         logger.info("Obtained new access token, expires in %d seconds", tokens["expires_in"])
         self._save_tokens(tokens)
+
         return tokens
 
     def get_access_token(self) -> str:
@@ -128,5 +137,8 @@ class SpotifyTokenManager:
         tokens = self.first_authentication()
         return tokens["access_token"]
 
-    def _set_expiry(self, tokens: SpotifyTokens) -> None:
-        tokens["expires_at"] = int(time.time()) + tokens["expires_in"]
+    def _with_expiry(self, tokens: SpotifyTokenResponse) -> SpotifyTokens:
+        return {
+            **tokens,
+            "expires_at": int(time.time()) + tokens["expires_in"],
+        }
