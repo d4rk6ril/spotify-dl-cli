@@ -1,5 +1,4 @@
 import argparse
-import sys
 
 from .audio_formats import CLI_FORMATS
 
@@ -7,16 +6,6 @@ LOG_LEVEL_CHOICES = ("CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG")
 
 
 def parse_args() -> argparse.Namespace:
-    deprecated_flags = {"--tracks", "--playlists"}
-    used = deprecated_flags.intersection(sys.argv)
-
-    if used:
-        flags = ", ".join(sorted(used))
-        raise SystemExit(
-            f"{flags} is no longer supported.\nUse URIs as positional arguments:\n"
-            "spotify-dl-cli spotify:track:... spotify:playlist:..."
-        )
-
     parser = argparse.ArgumentParser()
 
     parser.add_argument("uris", nargs="+", help="Spotify URIs (track or playlist)")
