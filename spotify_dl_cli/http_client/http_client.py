@@ -12,8 +12,8 @@ from spotify_dl_cli.http_client.logger import log_request, log_response
 class HttpClient:
     def __init__(
         self,
-        bearer_getter: Callable[[], str] | None,
-        client_token_getter: Callable[[], str] | None,
+        bearer_getter: Callable[[], str],
+        client_token_getter: Callable[[], str],
         log_filename: Path | None = None,
     ):
         self._bearer_getter = bearer_getter
@@ -42,18 +42,11 @@ class HttpClient:
         url = request.url
         request.headers["origin"] = f"{url.scheme}://{url.netloc.decode('ascii')}"
 
-        bearer = self._bearer_getter() if self._bearer_getter else None
-        client_token = self._client_token_getter() if self._client_token_getter else None
+        bearer = self._bearer_getter()
+        client_token = self._client_token_getter()
 
-        if bearer:
-            request.headers["authorization"] = f"Bearer {bearer}"
-        else:
-            request.headers.pop("authorization", None)
-
-        if client_token:
-            request.headers["client-token"] = client_token
-        else:
-            request.headers.pop("client-token", None)
+        request.headers["authorization"] = f"Bearer {bearer}"
+        request.headers["client-token"] = client_token
 
     def get_protobuf(self, url: str) -> bytes:
         resp = self._http_client.get(
