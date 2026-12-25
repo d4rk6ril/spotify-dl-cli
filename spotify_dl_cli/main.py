@@ -3,7 +3,6 @@ from datetime import timedelta
 from pathlib import Path
 
 from humanize import precisedelta
-from unplayplay import KeyEmu
 
 from spotify_dl_cli.audio_formats import cli_to_format
 from spotify_dl_cli.clt_album.album_client import AlbumClient
@@ -16,8 +15,10 @@ from spotify_dl_cli.collect_track_uris import resolve_track_uris
 from spotify_dl_cli.config import default_client_tokens_path, default_tokens_path
 from spotify_dl_cli.consts import CLIENT_ID, SP_CLT_VERSION
 from spotify_dl_cli.http_client.http_client import HttpClient
+from spotify_dl_cli.keyemu.consts import KEYEMU_ENDPOINT
+from spotify_dl_cli.keyemu.interface import KeyEmuInterface
+from spotify_dl_cli.keyemu.remote import RemoteKeyEmu
 from spotify_dl_cli.parse_args import parse_args
-from spotify_dl_cli.resolve_exe_path import bundled_dll_path
 from spotify_dl_cli.service_resolver import resolve_spotify_endpoints
 from spotify_dl_cli.sp_auth.pkce import SpotifyAuthPKCE
 from spotify_dl_cli.sp_auth.token_manager import SpotifyTokenManager
@@ -60,10 +61,7 @@ def main() -> None:
 
     audio_format = cli_to_format(args.quality)
 
-    dll_path = bundled_dll_path()
-    logger.debug("Using sp_client dll: %s", dll_path)
-
-    keygen = KeyEmu(dll_path)
+    keygen: KeyEmuInterface = RemoteKeyEmu(KEYEMU_ENDPOINT)
     sp_endpoints = resolve_spotify_endpoints()
 
     if not sp_endpoints.spclient:

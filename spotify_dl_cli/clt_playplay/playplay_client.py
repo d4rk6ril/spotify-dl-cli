@@ -2,9 +2,8 @@ import logging
 import time
 from urllib.parse import urljoin
 
-from unplayplay import PLAYPLAY_TOKEN
-
 from spotify_dl_cli.http_client.http_client import HttpClient
+from spotify_dl_cli.keyemu.consts import PLAYPLAY_TOKEN
 
 from .playplay_pb2 import (
     ContentType,
